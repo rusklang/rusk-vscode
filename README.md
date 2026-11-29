@@ -1,11 +1,11 @@
 # Rusk for Visual Studio Code
 
-`.rusk` ファイルの構文を色分けし、Rusk の CLI で整形とコンパイル診断を行う拡張です。初版の動作確認には Rusk `0.0.1-gamma.4` を使います。
+`.rusk` ファイルの構文を色分けし、Rusk の CLI で整形とコンパイル診断を行う拡張です。初版は Rusk `0.1.0` で動作を確認しています。
 
 ## 導入
 
-1. VS Code 1.85 以降を用意し、拡張が動く環境の `PATH` に `rusk` を用意します。γ4 の配布バイナリは Linux x86-64 用です。WSL で使う場合は、VS Code で WSL 側のフォルダーを開き、WSL 側に Rusk を導入します。[Rusk γ4 の導入手順](https://shogo314.github.io/rusk_c/v0.0.1-gamma.4/getting-started/)
-2. VS Code の **Install from VSIX…** で拡張の `.vsix` を選びます。
+1. VS Code 1.85 以降を用意し、拡張が動く環境の `PATH` に `rusk` を用意します。Rusk の配布バイナリは Linux x86-64 用です。WSL で使う場合は、WSL 側に Rusk を導入し、VS Code で WSL 側のフォルダーを開きます。 [Rusk 0.1.0 の導入手順](https://rusklang.github.io/rusk/v0.1.0/getting-started/)
+2. 拡張の [GitHub Releases](https://github.com/rusklang/rusk-vscode/releases/latest) から `.vsix` をダウンロードし、VS Code の **Install from VSIX…** で選びます。WSL で使う場合は、WSL に接続したウィンドウでインストールします。
 3. 信頼済みのワークスペースで `.rusk` ファイルを開きます。設定 `rusk.executablePath` で実行ファイルのパスも指定できます。
 
 ## 使い方
@@ -23,7 +23,7 @@ RUSK_TEST_EXECUTABLE=/path/to/rusk npm test
 npm run package
 ```
 
-`RUSK_TEST_EXECUTABLE` には γ4 の実行ファイルを指定します。タグ `v0.1.0` のような拡張のリリースでは、CI が γ4 で検証し、生成した `.vsix` を GitHub Releases に添付します。
+`RUSK_TEST_EXECUTABLE` には Rusk `0.1.0` の実行ファイルを指定します。拡張のバージョンに対応するタグを push すると、CI が公式配布版の Rusk で検証し、生成した `.vsix` を GitHub Releases に添付します。
 
 ## ライセンス
 

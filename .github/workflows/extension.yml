@@ -21,9 +21,9 @@ jobs:
       - run: npm ci
       - name: Install the Rusk version used by the tests
         run: |
-          version=0.0.1-gamma.4
+          version=0.1.0
           archive="rusk-$version-x86_64-unknown-linux-gnu.tar.gz"
-          url="https://github.com/shogo314/rusk_c/releases/download/v$version"
+          url="https://github.com/rusklang/rusk/releases/download/v$version"
           dir="$RUNNER_TEMP/rusk-$version"
           mkdir -p "$dir"
           cd "$dir"

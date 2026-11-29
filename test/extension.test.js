@@ -101,7 +101,7 @@ function createEditor(document, executable) {
 
 const executable = process.env.RUSK_TEST_EXECUTABLE;
 
-test("editor formatting and clickable saved-file diagnostics work with Rusk gamma.4", { skip: !executable }, async t => {
+test("editor formatting and clickable saved-file diagnostics work with the Rusk CLI", { skip: !executable }, async t => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "rusk vscode test "));
   t.after(() => fs.rm(directory, { recursive: true, force: true }));
   const source = path.join(directory, "main example.rusk");

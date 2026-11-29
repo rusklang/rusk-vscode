@@ -7,7 +7,7 @@ const test = require("node:test");
 const oniguruma = require("vscode-oniguruma");
 const { INITIAL, Registry, parseRawGrammar } = require("vscode-textmate");
 
-test("the TextMate grammar recognizes Rusk gamma.4 tokens with the VS Code grammar engine", async () => {
+test("the TextMate grammar recognizes Rusk tokens with the VS Code grammar engine", async () => {
   const wasm = await fs.readFile(require.resolve("vscode-oniguruma/release/onig.wasm"));
   await oniguruma.loadWASM(wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength));
   const filename = path.join(__dirname, "../syntaxes/rusk.tmLanguage.json");
