@@ -1,0 +1,143 @@
+{
+  "name": "Rusk",
+  "scopeName": "source.rusk",
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#declarations"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#operators"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.documentation.rusk",
+          "match": "///.*$"
+        },
+        {
+          "name": "comment.line.double-slash.rusk",
+          "match": "//.*$"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.rusk",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "include": "#escapes"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.rusk",
+          "begin": "'",
+          "end": "'|$",
+          "patterns": [
+            {
+              "include": "#escapes"
+            }
+          ]
+        }
+      ]
+    },
+    "escapes": {
+      "name": "constant.character.escape.rusk",
+      "match": "\\\\(?:u[0-9a-fA-F]{4}|.)"
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "\\b(fn)[ \\t]+([a-zA-Z_][a-zA-Z0-9_]*)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.rusk"
+            },
+            "2": {
+              "name": "entity.name.function.rusk"
+            }
+          }
+        },
+        {
+          "match": "\\b(struct|enum|type)[ \\t]+([a-zA-Z_][a-zA-Z0-9_]*)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.rusk"
+            },
+            "2": {
+              "name": "entity.name.type.rusk"
+            }
+          }
+        },
+        {
+          "match": "\\b([a-zA-Z_][a-zA-Z0-9_]*)(:)(?=\\s*(?:for|rep|rrep|while|do|loop)\\b)",
+          "captures": {
+            "1": {
+              "name": "entity.name.label.rusk"
+            },
+            "2": {
+              "name": "punctuation.separator.label.rusk"
+            }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.rusk",
+          "match": "\\b(?:match|return|in|rd|wt|wr|wf|if|else|for|rep|rrep|while|do|loop|break|continue)\\b"
+        },
+        {
+          "name": "keyword.declaration.rusk",
+          "match": "\\b(?:include|struct|enum|fn|extern|type|symbol|let)\\b"
+        },
+        {
+          "name": "storage.modifier.rusk",
+          "match": "\\b(?:fixed|rebindable|readonly|mutable|noescape|escape)\\b"
+        },
+        {
+          "name": "constant.language.rusk",
+          "match": "\\b(?:true|false|None)\\b"
+        },
+        {
+          "name": "support.type.rusk",
+          "match": "\\b(?:Int|Int128|BigInt|Float|Bool|Char|Str|Unit|Vec|Option|Tuple|Dict|Set|Range|SteppedRange|Graph|Tree|RootedTree|ModInt|ModInt998244353|ModInt1000000007)\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "name": "constant.numeric.rusk",
+      "match": "\\b[0-9]+(?:\\.[0-9]+(?:[eE][+-]?[0-9]+)?|[eE][+-]?[0-9]+|i128)?\\b"
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "punctuation.accessor.rusk",
+          "match": "::"
+        },
+        {
+          "name": "keyword.operator.rusk",
+          "match": "\\*\\*=|<<=|>>=|<=>|<\\?=|>\\?=|:=|==|!=|<=|>=|&&|\\|\\||<<|>>|\\*\\*|\\?\\?|\\?!|<\\?|>\\?|=>|->|\\.\\.|[+\\-*/%&|^]=|[+\\-*/%&|^~!=<>]"
+        }
+      ]
+    }
+  }
+}

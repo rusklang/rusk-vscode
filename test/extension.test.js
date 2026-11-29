@@ -1,0 +1,164 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const Module = require("node:module");
+const os = require("node:os");
+const path = require("node:path");
+const test = require("node:test");
+
+class Uri {
+  constructor(fsPath, scheme = "vscode-remote", authority = "wsl+test") {
+    Object.assign(this, { fsPath, scheme, authority });
+  }
+
+  static file(filename) {
+    return new Uri(filename, "file", "");
+  }
+
+  with({ scheme, authority }) {
+    return new Uri(this.fsPath, scheme, authority);
+  }
+
+  toString() {
+    return this.scheme + "://" + this.authority + this.fsPath;
+  }
+}
+
+class Range {
+  constructor(start, end, endLine, endColumn) {
+    this.start = typeof start === "number" ? { line: start, character: end } : start;
+    this.end = typeof start === "number" ? { line: endLine, character: endColumn } : end;
+  }
+}
+
+function createEditor(document, executable) {
+  const events = {};
+  const commands = {};
+  const diagnostics = new Map();
+  const notices = [];
+  const registration = { dispose() {} };
+  const subscribe = event => callback => {
+    events[event] = callback;
+    return registration;
+  };
+  const vscode = {
+    Uri,
+    Range,
+    Diagnostic: class {
+      constructor(range, message, severity) {
+        Object.assign(this, { range, message, severity });
+      }
+    },
+    DiagnosticSeverity: { Error: 0 },
+    EndOfLine: { LF: 1, CRLF: 2 },
+    TextEdit: { replace: (range, newText) => ({ range, newText }) },
+    languages: {
+      createDiagnosticCollection: () => ({
+        set: (uri, value) => diagnostics.set(uri.toString(), value),
+        clear: () => diagnostics.clear(),
+        dispose: () => diagnostics.clear(),
+      }),
+      registerDocumentFormattingEditProvider: (language, provider) => {
+        assert.equal(language, "rusk");
+        events.format = provider.provideDocumentFormattingEdits;
+        return registration;
+      },
+    },
+    workspace: {
+      isTrusted: true,
+      textDocuments: [document],
+      getConfiguration: () => ({ get: (name, fallback) => name === "executablePath" ? executable : fallback }),
+      onDidSaveTextDocument: subscribe("save"),
+      onDidChangeTextDocument: subscribe("change"),
+      onDidCloseTextDocument: subscribe("close"),
+      onDidChangeConfiguration: subscribe("configuration"),
+    },
+    window: {
+      activeTextEditor: { document },
+      showErrorMessage: message => notices.push(message),
+      showInformationMessage: message => notices.push(message),
+    },
+    commands: {
+      registerCommand: (id, command) => {
+        commands[id] = command;
+        return registration;
+      },
+    },
+  };
+  const originalLoad = Module._load;
+  const context = { subscriptions: [] };
+  try {
+    Module._load = function (request, ...args) {
+      return request === "vscode" ? vscode : originalLoad.call(this, request, ...args);
+    };
+    require("../src/extension").activate(context);
+  } finally {
+    Module._load = originalLoad;
+  }
+  return { events, commands, diagnostics, notices, dispose: () => context.subscriptions.forEach(item => item.dispose()) };
+}
+
+const executable = process.env.RUSK_TEST_EXECUTABLE;
+
+test("editor formatting and clickable saved-file diagnostics work with Rusk gamma.4", { skip: !executable }, async t => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "rusk vscode test "));
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+  const source = path.join(directory, "main example.rusk");
+  const helper = path.join(directory, "helper example.rusk");
+  const project = 'include "helper example.rusk";\n';
+  const invalid = 'extern fn f(){cpp_name:"f", code:"// 🍞",} wt missing;\n';
+  await fs.writeFile(source, project);
+  await fs.writeFile(helper, invalid);
+  const document = {
+    uri: new Uri(source),
+    languageId: "rusk",
+    version: 1,
+    isDirty: true,
+    eol: 1,
+    content: "let n:=1;wt n;",
+    getText() { return this.content; },
+    positionAt(offset) {
+      const lines = this.content.slice(0, offset).split(/\r?\n/);
+      return { line: lines.length - 1, character: lines.at(-1).length };
+    },
+    get lineCount() { return this.content.split(/\r?\n/).length; },
+    lineAt(line) { return { text: this.content.split(/\r?\n/)[line] }; },
+  };
+  const editor = createEditor(document, executable);
+  t.after(editor.dispose);
+  const token = { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) };
+  const edits = await editor.events.format(document, {}, token);
+  assert.equal(edits.length, 1);
+  assert.equal(edits[0].newText, "let n := 1;\nwt n;\n");
+  assert.equal(await fs.readFile(source, "utf8"), project);
+  assert.deepEqual(editor.notices, []);
+
+  document.content = project;
+  document.version++;
+  document.isDirty = false;
+  await editor.events.save(document);
+  const helperUri = new Uri(helper);
+  const [diagnostic] = editor.diagnostics.get(helperUri.toString());
+  assert.match(diagnostic.message, /unknown variable or function 'missing'/);
+  // The preceding emoji occupies two UTF-16 code units but one Rusk column.
+  assert.deepEqual(diagnostic.range.start, { line: 0, character: invalid.indexOf("missing") });
+  assert.equal(diagnostic.source, "Rusk");
+
+  editor.events.change({ document: { uri: helperUri }, contentChanges: [{}] });
+  assert.deepEqual(editor.diagnostics.get(helperUri.toString()), []);
+  await fs.writeFile(helper, "wt 42;\n");
+  await editor.commands["rusk.checkFile"]();
+  assert.deepEqual(editor.diagnostics.get(helperUri.toString()), []);
+  assert.match(editor.notices.at(-1), /コンパイルを確認/);
+
+  document.content = "let broken := ;\n";
+  document.version++;
+  await fs.writeFile(source, document.content);
+  await editor.events.save(document);
+  const [syntax] = editor.diagnostics.get(document.uri.toString());
+  assert.match(syntax.message, /syntax error/i);
+  assert.deepEqual(syntax.range.start, { line: 0, character: document.content.indexOf(":=") });
+  editor.events.close(document);
+  assert.deepEqual(editor.diagnostics.get(document.uri.toString()), []);
+});

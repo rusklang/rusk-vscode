@@ -1,0 +1,106 @@
+{
+  "name": "rusk",
+  "displayName": "Rusk",
+  "description": "Visual Studio Code 向けの Rusk 言語サポート",
+  "version": "0.1.0",
+  "license": "MIT",
+  "publisher": "rusklang",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Formatters"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onLanguage:rusk"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rusklang/rusk-vscode.git"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "構文色分けが使えます。Rusk を実行する整形と診断にはワークスペースの信頼が必要です。",
+      "restrictedConfigurations": [
+        "rusk.executablePath"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "構文色分けと整形が使えます。コンパイル診断には拡張ホスト上のファイルが必要です。"
+    }
+  },
+  "scripts": {
+    "test": "node --test",
+    "package": "vsce package --no-dependencies"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "rusk",
+        "aliases": [
+          "Rusk"
+        ],
+        "extensions": [
+          ".rusk"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "rusk",
+        "scopeName": "source.rusk",
+        "path": "./syntaxes/rusk.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "rusk.checkFile",
+        "title": "Check File",
+        "category": "Rusk"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "rusk.checkFile",
+          "when": "editorLangId == rusk"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Rusk",
+      "properties": {
+        "rusk.executablePath": {
+          "type": "string",
+          "default": "rusk",
+          "scope": "machine-overridable",
+          "description": "拡張ホストで実行する rusk コマンド名か実行ファイルのパス。"
+        },
+        "rusk.checkOnSave": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Rusk ファイルの保存時にコンパイル診断を更新する。"
+        }
+      }
+    }
+  },
+  "devDependencies": {
+    "@vscode/vsce": "4.1.1",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.3.2"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "11.0.1"
+    }
+  }
+}

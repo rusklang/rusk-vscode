@@ -1,0 +1,6 @@
+.github/**
+test/**
+.vscode-test/**
+.gitignore
+package-lock.json
+*.vsix
