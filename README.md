@@ -4,9 +4,29 @@
 
 ## 導入
 
-1. VS Code 1.85 以降を用意し、拡張が動く環境の `PATH` に `rusk` を用意します。Rusk の配布バイナリは Linux x86-64 用です。WSL で使う場合は、WSL 側に Rusk を導入し、VS Code で WSL 側のフォルダーを開きます。 [Rusk 0.2.1 の導入手順](https://rusklang.github.io/rusk/v0.2.1/)
-2. 拡張の [GitHub Releases](https://github.com/rusklang/rusk-vscode/releases/latest) から `.vsix` をダウンロードし、VS Code の **Install from VSIX…** で選びます。WSL で使う場合は、WSL に接続したウィンドウでインストールします。
-3. 信頼済みのワークスペースで `.rusk` ファイルを開きます。設定 `rusk.executablePath` で実行ファイルのパスも指定できます。
+VS Code 1.85 以降を使います。構文の色分けだけなら拡張をインストールするだけで使えます。整形や診断を使う場合は、[Rusk 本体の導入手順](https://rusklang.github.io/rusk/v0.2.1/)も参照してください。
+
+### VSIX をインストールする
+
+1. [最新のリリース](https://github.com/rusklang/rusk-vscode/releases/latest) を開き、**Assets** から末尾が `.vsix` のファイル（例 `rusk-0.2.0.vsix`）をダウンロードします。解凍は不要です。
+2. VS Code で作業フォルダーを開きます。**WSL で使う場合**は、先に [WSL 拡張](https://code.visualstudio.com/docs/remote/wsl) で接続し、ウィンドウ左下に `WSL` とディストリビューション名が表示されていることを確認します。
+3. `Ctrl+Shift+X`（macOS は `⌘⇧X`）で「拡張機能」を開き、一覧上部の **…** → **VSIX からのインストール…**（Install from VSIX…）を選びます。
+4. ダウンロードした `.vsix` を選択します。再読み込みを求められたら、ウィンドウを再読み込みします。
+5. 拡張機能の一覧で **Rusk** がインストール済みになっていることを確認します。WSL の場合は、WSL 側の一覧に表示されることを確認してください。
+
+メニューが見つからない場合は、`F1` でコマンドパレットを開き、`VSIX` と入力して [Install from VSIX](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_install-from-a-vsix) を選びます。
+
+### 整形と診断を確認する
+
+1. VS Code の統合ターミナルで `rusk --version` を実行します。WSL では WSL 側に Rusk を導入してください。実行ファイルが `PATH` にない場合は、VS Code の設定で `rusk.executablePath` に実行ファイルの絶対パスを指定します。
+2. 信頼済みの作業フォルダーで `main.rusk` を作成し、次のコードを保存します。
+
+   ```rusk
+   let n=42;wt n;
+   ```
+
+3. 右下の言語モードが **Rusk** になっていることを確認し、`F1` から **Format Document**（ドキュメントのフォーマット）を実行します。`let n = 42;` と `wt n;` の 2 行に整形されます。
+4. もう一度保存し、`F1` から **Rusk: Check File** を実行します。「エラーはありません」と表示されれば準備完了です。
 
 ## 使い方
 
