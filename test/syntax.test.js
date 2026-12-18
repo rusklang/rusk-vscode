@@ -1,5 +1,7 @@
 "use strict";
 
+const { promisify } = require("node:util");
+const execFile = promisify(require("node:child_process").execFile);
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -24,6 +26,31 @@ test("the TextMate grammar recognizes Rusk tokens with the VS Code grammar engin
     assert.ok(offset >= 0, word);
     const result = grammar.tokenizeLine(line, INITIAL).tokens.find(t => t.startIndex <= offset && offset < t.endIndex);
     assert.ok(result.scopes.includes(scope), word + ": " + result.scopes.join(", "));
+  }
+
+  token("#interactive", "#interactive", "keyword.control.directive.rusk");
+  token("fn bump(ref n: Int) { n += 1; }", "ref", "storage.modifier.rusk");
+  token("let v: Option<Int> = Some(1);", "Some", "constant.language.rusk");
+  token("let m = value ?? 0;", "??", "keyword.operator.rusk");
+  token("let m = value?!;", "?!", "keyword.operator.rusk");
+  token("let tree: LazySegTree;", "LazySegTree", "support.type.rusk");
+  token("let uf = UnionFind(5);", "UnionFind", "support.type.rusk");
+  token("//! ref", "ref", "comment.line.documentation.rusk");
+  token('wt "#interactive";', "#interactive", "string.quoted.double.rusk");
+  for (const name of ["extern", "symbol", "readonly", "fixed", "rebindable", "mutable",
+                      "noescape", "escape", "reference", "Tuple"]) {
+    assert.deepEqual(grammar.tokenizeLine(name, INITIAL).tokens[0].scopes, ["source.rusk"]);
+  }
+  // The CLI exports its type inventory, so CI detects missing standard types.
+  if (process.env.RUSK_TEST_EXECUTABLE) {
+    const { stdout } = await execFile(process.env.RUSK_TEST_EXECUTABLE, ["doc", "--json"], {
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    const api = JSON.parse(stdout);
+    const types = api.entries.filter(e => !e.internal &&
+      ["builtin type", "struct", "enum", "type alias"].includes(e.kind));
+    assert.ok(types.length > 0);
+    for (const type of types) token(type.name, type.name, "support.type.rusk");
   }
 
   const loop = "outer: for let Some(n) in items if n > 0 { mask |= n; }";

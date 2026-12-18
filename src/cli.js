@@ -40,10 +40,10 @@ async function formatSource(executable, text, options) {
   });
 }
 
-async function compileFile(executable, source, options) {
+async function checkSourceFile(executable, source, options) {
   return withTemporaryDirectory(directory => {
-    const output = path.join(directory, "check.cpp");
-    return runRusk(executable, ["compile", "-o", output, "--", source], options);
+    const output = path.join(directory, "check.ll");
+    return runRusk(executable, ["transpile", "--target", "llvm-ir", "-o", output, "--", source], options);
   });
 }
 
@@ -102,4 +102,4 @@ function errorMessage(error) {
   return error.message;
 }
 
-module.exports = { compileFile, errorMessage, formatSource, formattingChange, parseDiagnostics };
+module.exports = { checkSourceFile, errorMessage, formatSource, formattingChange, parseDiagnostics };

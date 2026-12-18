@@ -3,7 +3,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const vscode = require("vscode");
-const { compileFile, errorMessage, formatSource, formattingChange, parseDiagnostics } = require("./cli");
+const { checkSourceFile, errorMessage, formatSource, formattingChange, parseDiagnostics } = require("./cli");
 
 const language = "rusk";
 
@@ -174,7 +174,7 @@ function activate(context) {
     checks.set(key, controller);
     const isCurrent = () => checks.get(key) === controller && document.version === version && !document.isClosed;
     try {
-      const result = await compileFile(executable(document), document.uri.fsPath, { cwd, signal: controller.signal });
+      const result = await checkSourceFile(executable(document), document.uri.fsPath, { cwd, signal: controller.signal });
       if (!isCurrent()) {
         return;
       }
@@ -184,11 +184,11 @@ function activate(context) {
         return;
       }
       if (result.code !== 0 && positions.length === 0) {
-        reports.push(atStart(document, result.stderr.trim() || "Rusk のコンパイルに失敗しました。"));
+        reports.push(atStart(document, result.stderr.trim() || "Rusk の検査に失敗しました。"));
       }
       replaceReports(key, reports.filter(Boolean));
       if (explicit && result.code === 0) {
-        vscode.window.showInformationMessage("Rusk のコンパイルを確認しました。");
+        vscode.window.showInformationMessage("Rusk の検査が完了しました。エラーはありません。");
       }
     } catch (error) {
       if (isCurrent()) {

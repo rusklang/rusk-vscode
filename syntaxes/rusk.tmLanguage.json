@@ -26,7 +26,7 @@
       "patterns": [
         {
           "name": "comment.line.documentation.rusk",
-          "match": "///.*$"
+          "match": "//[/!].*$"
         },
         {
           "name": "comment.line.double-slash.rusk",
@@ -39,7 +39,7 @@
         {
           "name": "string.quoted.double.rusk",
           "begin": "\"",
-          "end": "\"",
+          "end": "\"|$",
           "patterns": [
             {
               "include": "#escapes"
@@ -102,24 +102,28 @@
     "keywords": {
       "patterns": [
         {
+          "name": "keyword.control.directive.rusk",
+          "match": "#[ \\t]*interactive\\b"
+        },
+        {
           "name": "keyword.control.rusk",
           "match": "\\b(?:match|return|in|rd|wt|wr|wf|if|else|for|rep|rrep|while|do|loop|break|continue)\\b"
         },
         {
           "name": "keyword.declaration.rusk",
-          "match": "\\b(?:include|struct|enum|fn|extern|type|symbol|let)\\b"
+          "match": "\\b(?:include|struct|enum|fn|type|let)\\b"
         },
         {
           "name": "storage.modifier.rusk",
-          "match": "\\b(?:fixed|rebindable|readonly|mutable|noescape|escape)\\b"
+          "match": "\\bref\\b"
         },
         {
           "name": "constant.language.rusk",
-          "match": "\\b(?:true|false|None)\\b"
+          "match": "\\b(?:true|false|Some|None)\\b"
         },
         {
           "name": "support.type.rusk",
-          "match": "\\b(?:Int|Int128|BigInt|Float|Bool|Char|Str|Unit|Vec|Option|Tuple|Dict|Set|Range|SteppedRange|Graph|Tree|RootedTree|ModInt|ModInt998244353|ModInt1000000007)\\b"
+          "match": "\\b(?:Array|ArrayIter|BigInt|BitVec|BitVecIter|Bits|BitsIter|Bool|Char|Combinations|Compress|Counter|Deque|DequeIter|Dict|Enumerated|FenwickTree|Filtered|Float|Graph|HashEntry|HashIter|Imos2D|Int|Int128|Iter|LazySegTree|Lca|Mapped|MexUpdate|ModInt|ModInt1000000007|ModInt998244353|MultiSet|MultiSetBucket|MultiSetIter|MultiSetSlot|Option|OrderedDict|OrderedDictIter|OrderedDictNode|OrderedSet|OrderedSetIter|Ordering|Permutations|PersistentSegTree|PersistentSegTreeNode|PotentialMerge|PotentializedUnionFind|PrefixSum2D|PrimeSieve|PriorityQueue|Range|RangeIter|ReadonlySlice|ReverseRangeIter|ReverseStrIter|ReverseVecIter|RollbackUnionFind|RollbackUnionFindChange|RootedTree|SegTree|Set|ShortestPaths|Slice|SliceIter|SteppedRange|SteppedRangeIter|Str|SumSegTree|Tree|UnionFind|Unit|Vec|Zipped)\\b"
         }
       ]
     },
@@ -135,7 +139,7 @@
         },
         {
           "name": "keyword.operator.rusk",
-          "match": "\\*\\*=|<<=|>>=|<=>|<\\?=|>\\?=|:=|==|!=|<=|>=|&&|\\|\\||<<|>>|\\*\\*|\\?\\?|\\?!|<\\?|>\\?|=>|->|\\.\\.|[+\\-*/%&|^]=|[+\\-*/%&|^~!=<>]"
+          "match": "\\*\\*=|<<=|>>=|<=>|<\\?=|>\\?=|==|!=|<=|>=|&&|\\|\\||<<|>>|\\*\\*|\\?\\?|\\?!|<\\?|>\\?|=>|->|\\.\\.|[+\\-*/%&|^]=|[+\\-*/%&|^~!=<>]"
         }
       ]
     }
