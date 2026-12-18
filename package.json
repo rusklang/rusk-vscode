@@ -2,7 +2,7 @@
   "name": "rusk",
   "displayName": "Rusk",
   "description": "Visual Studio Code 向けの Rusk 言語サポート",
-  "version": "0.2.1",
+  "version": "0.2.0",
   "license": "MIT",
   "publisher": "rusklang",
   "engines": {
