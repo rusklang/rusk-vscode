@@ -107,7 +107,7 @@ test("editor formatting and clickable saved-file diagnostics work with the Rusk 
   const source = path.join(directory, "main example.rusk");
   const helper = path.join(directory, "helper example.rusk");
   const project = 'include "helper example.rusk";\n';
-  const invalid = 'extern fn f(){cpp_name:"f", code:"// 🍞",} wt missing;\n';
+  const invalid = 'wt "🍞", ;\n';
   await fs.writeFile(source, project);
   await fs.writeFile(helper, invalid);
   const document = {
@@ -116,7 +116,7 @@ test("editor formatting and clickable saved-file diagnostics work with the Rusk 
     version: 1,
     isDirty: true,
     eol: 1,
-    content: "let n:=1;wt n;",
+    content: "#interactive\nfn bump(ref n:Int){n+=1;}let n=1;bump(n);wt n;",
     getText() { return this.content; },
     positionAt(offset) {
       const lines = this.content.slice(0, offset).split(/\r?\n/);
@@ -130,7 +130,7 @@ test("editor formatting and clickable saved-file diagnostics work with the Rusk 
   const token = { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) };
   const edits = await editor.events.format(document, {}, token);
   assert.equal(edits.length, 1);
-  assert.equal(edits[0].newText, "let n := 1;\nwt n;\n");
+  assert.equal(edits[0].newText, "fn bump(ref n: Int) {\n    n += 1;\n}\nlet n = 1;\nbump(n);\nwt n;\n");
   assert.equal(await fs.readFile(source, "utf8"), project);
   assert.deepEqual(editor.notices, []);
 
@@ -140,25 +140,31 @@ test("editor formatting and clickable saved-file diagnostics work with the Rusk 
   await editor.events.save(document);
   const helperUri = new Uri(helper);
   const [diagnostic] = editor.diagnostics.get(helperUri.toString());
-  assert.match(diagnostic.message, /unknown variable or function 'missing'/);
+  assert.match(diagnostic.message, /syntax error: unexpected ";"/);
   // The preceding emoji occupies two UTF-16 code units but one Rusk column.
-  assert.deepEqual(diagnostic.range.start, { line: 0, character: invalid.indexOf("missing") });
+  assert.deepEqual(diagnostic.range.start, { line: 0, character: invalid.indexOf(";") });
   assert.equal(diagnostic.source, "Rusk");
 
   editor.events.change({ document: { uri: helperUri }, contentChanges: [{}] });
   assert.deepEqual(editor.diagnostics.get(helperUri.toString()), []);
-  await fs.writeFile(helper, "wt 42;\n");
+  await fs.writeFile(helper, "let n = 42;\nwt missing;\n");
+  await editor.events.save(document);
+  const [semantic] = editor.diagnostics.get(helperUri.toString());
+  assert.match(semantic.message, /undefined variable 'missing'/);
+  assert.deepEqual(semantic.range.start, { line: 1, character: 3 });
+
+  await fs.writeFile(helper, "fn bump(ref n: Int) { n += 1; }\nlet n = 41; bump(n); wt n;\n");
   await editor.commands["rusk.checkFile"]();
   assert.deepEqual(editor.diagnostics.get(helperUri.toString()), []);
-  assert.match(editor.notices.at(-1), /コンパイルを確認/);
+  assert.match(editor.notices.at(-1), /エラーはありません/);
 
-  document.content = "let broken := ;\n";
+  document.content = "let broken = ;\n";
   document.version++;
   await fs.writeFile(source, document.content);
   await editor.events.save(document);
   const [syntax] = editor.diagnostics.get(document.uri.toString());
   assert.match(syntax.message, /syntax error/i);
-  assert.deepEqual(syntax.range.start, { line: 0, character: document.content.indexOf(":=") });
+  assert.deepEqual(syntax.range.start, { line: 0, character: document.content.indexOf(";") });
   editor.events.close(document);
   assert.deepEqual(editor.diagnostics.get(document.uri.toString()), []);
 });
