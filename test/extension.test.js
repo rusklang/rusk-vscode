@@ -45,6 +45,12 @@ function createEditor(document, executable) {
   const vscode = {
     Uri,
     Range,
+    Location: class {
+      constructor(uri, range) { Object.assign(this, { uri, range }); }
+    },
+    DiagnosticRelatedInformation: class {
+      constructor(location, message) { Object.assign(this, { location, message }); }
+    },
     Diagnostic: class {
       constructor(range, message, severity) {
         Object.assign(this, { range, message, severity });
@@ -157,6 +163,41 @@ test("editor formatting and clickable saved-file diagnostics work with the Rusk 
   await editor.commands["rusk.checkFile"]();
   assert.deepEqual(editor.diagnostics.get(helperUri.toString()), []);
   assert.match(editor.notices.at(-1), /エラーはありません/);
+
+  async function save(content) {
+    document.content = content;
+    document.version++;
+    await fs.writeFile(source, content);
+    await editor.events.save(document);
+    return editor.diagnostics.get(document.uri.toString()) ?? [];
+  }
+
+  const generic = "fn double<T>(x:T)->T where T:Add<T, Output=T>{return x+x;} wt double(21);";
+  assert.deepEqual(await save(generic), []);
+  const [formatted] = await editor.events.format(document, {}, token);
+  assert.match(formatted.newText, /where T: Add<T, Output = T>/);
+
+  const missing = "fn double<T>(x:T)->T{return x+x;}";
+  const errors = await save(missing);
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].range.start.character, missing.indexOf("+"));
+  assert.match(errors[0].message, /T: Add<T>/);
+  assert.match(errors[0].message, /<stdlib\/core\/arithmetic.rusk>/);
+
+  await fs.writeFile(helper, "trait Test { fn f(self); }\n");
+  const [requirement] = await save(project + "struct S { x: Int; }\nimpl Test for S {}\n");
+  assert.equal(requirement.range.start.line, 2);
+  const [note] = requirement.relatedInformation;
+  assert.equal(note.location.uri.toString(), helperUri.toString());
+  assert.equal(note.location.range.start.character, 16);
+  assert.equal(note.message, "required here");
+  editor.events.change({ document: { uri: helperUri }, contentChanges: [{}] });
+  assert.deepEqual(editor.diagnostics.get(document.uri.toString()), []);
+
+  const overloads = await save('fn f(x:Int){}\nfn f(x:Bool){}\nf("s");');
+  assert.equal(overloads.length, 1);
+  assert.equal(overloads[0].range.start.line, 2);
+  assert.deepEqual(overloads[0].relatedInformation.map(info => info.location.range.start.line), [0, 1]);
 
   document.content = "let broken = ;\n";
   document.version++;

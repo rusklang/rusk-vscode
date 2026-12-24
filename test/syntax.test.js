@@ -33,12 +33,31 @@ test("the TextMate grammar recognizes Rusk tokens with the VS Code grammar engin
   token("let v: Option<Int> = Some(1);", "Some", "constant.language.rusk");
   token("let m = value ?? 0;", "??", "keyword.operator.rusk");
   token("let m = value?!;", "?!", "keyword.operator.rusk");
-  token("let tree: LazySegTree;", "LazySegTree", "support.type.rusk");
+  token("let tree: LazyFoldableArray;", "LazyFoldableArray", "support.type.rusk");
+  token("trait Width { const N: Int; }", "Width", "entity.name.type.trait.rusk");
+  token("impl Width for Row {}", "impl", "keyword.declaration.rusk");
+  token("const N: Int = 3;", "N", "entity.name.constant.rusk");
+  token("fn f<T>() where T: Copy {}", "where", "keyword.declaration.rusk");
+  token("fn f(ref self) {}", "self", "variable.language.self.rusk");
+  token("Self::Item", "Self", "storage.type.self.rusk");
+  token("Self::Item", "Item", "entity.name.type.rusk");
+  token("[Int; R::N]", "N", "variable.other.constant.rusk");
+  token("Measure::value(x)", "value", "entity.name.function.rusk");
+  token("#[derive(Ord, Hash)]", "derive", "entity.name.function.attribute.rusk");
+  token("#[derive(Ord, Hash)]", "Hash", "support.type.trait.rusk");
+  token('// #[derive(Eq)]', "derive", "comment.line.double-slash.rusk");
+  token('wt "trait T ..= impl";', "..=", "string.quoted.double.rusk");
+  for (const op of ["..", "..="]) {
+    const range = grammar.tokenizeLine("1" + op + "3", INITIAL).tokens.find(t => t.startIndex === 1);
+    assert.equal(range.endIndex, 1 + op.length);
+    assert.ok(range.scopes.includes("keyword.operator.rusk"));
+  }
   token("let uf = UnionFind(5);", "UnionFind", "support.type.rusk");
   token("//! ref", "ref", "comment.line.documentation.rusk");
   token('wt "#interactive";', "#interactive", "string.quoted.double.rusk");
   for (const name of ["extern", "symbol", "readonly", "fixed", "rebindable", "mutable",
-                      "noescape", "escape", "reference", "Tuple"]) {
+                      "noescape", "escape", "reference", "Tuple", "Assign", "SegTree", "SumSegTree",
+                      "LazySegTree", "ArrayIter", "PersistentSegTree", "PersistentSegTreeNode"]) {
     assert.deepEqual(grammar.tokenizeLine(name, INITIAL).tokens[0].scopes, ["source.rusk"]);
   }
   // The CLI exports its type inventory, so CI detects missing standard types.
@@ -49,7 +68,9 @@ test("the TextMate grammar recognizes Rusk tokens with the VS Code grammar engin
     const api = JSON.parse(stdout);
     const types = api.entries.filter(e => !e.internal &&
       ["builtin type", "struct", "enum", "type alias"].includes(e.kind));
-    assert.ok(types.length > 0);
+    const traits = api.entries.filter(e => !e.internal && e.kind === "trait");
+    assert.ok(types.length && traits.length);
+    for (const trait of traits) token(trait.name, trait.name, "support.type.trait.rusk");
     for (const type of types) token(type.name, type.name, "support.type.rusk");
   }
 

@@ -9,6 +9,9 @@
       "include": "#strings"
     },
     {
+      "include": "#attributes"
+    },
+    {
       "include": "#declarations"
     },
     {
@@ -65,6 +68,28 @@
     "declarations": {
       "patterns": [
         {
+          "match": "\\b(trait)[ \\t]+([a-zA-Z_][a-zA-Z0-9_]*)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.rusk"
+            },
+            "2": {
+              "name": "entity.name.type.trait.rusk"
+            }
+          }
+        },
+        {
+          "match": "\\b(const)[ \\t]+([a-zA-Z_][a-zA-Z0-9_]*)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.rusk"
+            },
+            "2": {
+              "name": "entity.name.constant.rusk"
+            }
+          }
+        },
+        {
           "match": "\\b(fn)[ \\t]+([a-zA-Z_][a-zA-Z0-9_]*)\\b",
           "captures": {
             "1": {
@@ -102,6 +127,14 @@
     "keywords": {
       "patterns": [
         {
+          "name": "storage.type.self.rusk",
+          "match": "\\bSelf\\b"
+        },
+        {
+          "name": "variable.language.self.rusk",
+          "match": "\\bself\\b"
+        },
+        {
           "name": "keyword.control.directive.rusk",
           "match": "#[ \\t]*interactive\\b"
         },
@@ -111,7 +144,7 @@
         },
         {
           "name": "keyword.declaration.rusk",
-          "match": "\\b(?:include|struct|enum|fn|type|let)\\b"
+          "match": "\\b(?:include|struct|enum|fn|type|let|trait|impl|where|const)\\b"
         },
         {
           "name": "storage.modifier.rusk",
@@ -123,7 +156,23 @@
         },
         {
           "name": "support.type.rusk",
-          "match": "\\b(?:Array|ArrayIter|BigInt|BitVec|BitVecIter|Bits|BitsIter|Bool|Char|Combinations|Compress|Counter|Deque|DequeIter|Dict|Enumerated|FenwickTree|Filtered|Float|Graph|HashEntry|HashIter|Imos2D|Int|Int128|Iter|LazySegTree|Lca|Mapped|MexUpdate|ModInt|ModInt1000000007|ModInt998244353|MultiSet|MultiSetBucket|MultiSetIter|MultiSetSlot|Option|OrderedDict|OrderedDictIter|OrderedDictNode|OrderedSet|OrderedSetIter|Ordering|Permutations|PersistentSegTree|PersistentSegTreeNode|PotentialMerge|PotentializedUnionFind|PrefixSum2D|PrimeSieve|PriorityQueue|Range|RangeIter|ReadonlySlice|ReverseRangeIter|ReverseStrIter|ReverseVecIter|RollbackUnionFind|RollbackUnionFindChange|RootedTree|SegTree|Set|ShortestPaths|Slice|SliceIter|SteppedRange|SteppedRangeIter|Str|SumSegTree|Tree|UnionFind|Unit|Vec|Zipped)\\b"
+          "match": "\\b(?:ActionMonoid|Array|BigInt|BinaryMonoid|BitVec|BitVecIter|Bits|BitsIter|Bool|Char|Combinations|Compress|Counter|Deque|DequeIter|Dict|DynamicSequence|Enumerated|FenwickTree|Filtered|FirstPresent|Float|FoldableArray|FoldableDynamicSequence|GcdMonoid|Graph|HashEntry|HashIter|Imos2D|Int|Int128|Iter|LazyArrayNode|LazyFoldableArray|LazyFoldableDynamicSequence|Lca|Mapped|MaxMonoid|MexUpdate|MinMonoid|ModInt|ModInt1000000007|ModInt998244353|MultiSet|MultiSetBucket|MultiSetIter|MultiSetSlot|Option|OrderedDict|OrderedDictIter|OrderedDictNode|OrderedSet|OrderedSetIter|Ordering|Permutations|PersistentArray|PersistentDynamicSequence|PersistentFoldableArray|PersistentFoldableArrayNode|PersistentFoldableDynamicSequence|PersistentLazyFoldableArray|PersistentLazyFoldableDynamicSequence|PotentialMerge|PotentializedUnionFind|PrefixSum2D|PrimeSieve|PriorityQueue|ProdMonoid|Range|RangeFrom|RangeInclusive|RangeIter|ReadonlySlice|ReverseRangeIter|ReverseStrIter|ReverseVecIter|RollbackUnionFind|RollbackUnionFindChange|RootedTree|SequenceIter|SequenceNode|Set|ShortestPaths|Slice|SliceIter|SparseArray|SparseFoldableArray|SparseLazyFoldableArray|StaticArray|StaticArrayIter|SteppedRange|SteppedRangeIter|Str|SumMonoid|Tree|TrivialAction|UnionFind|Unit|Vec|XorMonoid|Zipped)\\b"
+        },
+        {
+          "name": "support.type.trait.rusk",
+          "match": "\\b(?:ActedMonoid|Add|AddAssign|BitAnd|BitAndAssign|BitNot|BitOr|BitOrAssign|BitXor|BitXorAssign|Callable|Copy|Default|Div|DivAssign|Editable|Eq|Foldable|From|HasLen|Hash|Index|IndexMut|IndexSet|Into|IntoIterator|IntoIteratorMut|Iterator|LazyFoldable|Max|MaxAssign|Min|MinAssign|Monoid|Mul|MulAssign|Neg|Not|Ord|PartialEq|PartialOrd|PersistentEditable|PersistentLazyFoldable|PersistentSequence|Pos|Pow|PowAssign|Readable|Rem|RemAssign|Sequence|SequenceMut|Shl|ShlAssign|Shr|ShrAssign|SplitSequence|Sub|SubAssign|Truth|Writable|WritableMut)\\b"
+        },
+        {
+          "name": "entity.name.function.rusk",
+          "match": "(?<=::)[A-Za-z_]\\w*(?=\\s*(?:\\(|::\\s*<))"
+        },
+        {
+          "name": "variable.other.constant.rusk",
+          "match": "(?<=::)[A-Z][A-Z0-9_]*\\b"
+        },
+        {
+          "name": "entity.name.type.rusk",
+          "match": "(?<=::)[A-Z]\\w*\\b"
         }
       ]
     },
@@ -139,7 +188,27 @@
         },
         {
           "name": "keyword.operator.rusk",
-          "match": "\\*\\*=|<<=|>>=|<=>|<\\?=|>\\?=|==|!=|<=|>=|&&|\\|\\||<<|>>|\\*\\*|\\?\\?|\\?!|<\\?|>\\?|=>|->|\\.\\.|[+\\-*/%&|^]=|[+\\-*/%&|^~!=<>]"
+          "match": "\\*\\*=|<<=|>>=|<=>|<\\?=|>\\?=|==|!=|<=|>=|&&|\\|\\||<<|>>|\\*\\*|\\?\\?|\\?!|<\\?|>\\?|=>|->|\\.\\.=?|[+\\-*/%&|^]=|[+\\-*/%&|^~!=<>]"
+        }
+      ]
+    },
+    "attributes": {
+      "name": "meta.attribute.rusk",
+      "begin": "#\\s*\\[",
+      "end": "\\]",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "name": "entity.name.function.attribute.rusk",
+          "match": "\\bderive\\b"
+        },
+        {
+          "include": "#keywords"
         }
       ]
     }
