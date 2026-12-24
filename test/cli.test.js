@@ -28,3 +28,17 @@ test("formatting preserves the editor EOL and leaves unchanged lines outside the
   assert.equal(formattingChange("wt 1;\r\n", "wt 1;\n", "\r\n"), undefined);
   assert.deepEqual(formattingChange("wt 1;", "wt 1;\n", "\n"), { start: 0, end: 5, text: "wt 1;\n" });
 });
+
+test("trait notes stay with the corresponding requirement, including virtual sources", () => {
+  const reports = parseDiagnostics([
+    "main.rusk:2:8: operator 'write' requires 'T: Writable'",
+    "<stdlib/core/output.rusk>:3:7: no matching implementation of this trait",
+    "main.rusk:2:8: operator 'write' requires 'T: WritableMut'",
+    "<stdlib/core/output.rusk>:9:7: no matching implementation of this trait",
+    "main.rusk:4:2: overlapping implementations of trait 'A'",
+    "other file.rusk:1:3: conflicting implementation here",
+  ].join("\n"));
+  assert.equal(reports.length, 3);
+  assert.deepEqual(reports.map(r => r.related[0].line), [3, 9, 1]);
+  assert.equal(reports[2].related[0].file, "other file.rusk");
+});

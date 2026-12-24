@@ -64,11 +64,30 @@ function parseDiagnostics(stderr) {
       const lineNumber = Number(row);
       const columnNumber = Number(column);
       if (lineNumber > 0 && columnNumber > 0) {
-        diagnostics.push({ file, line: lineNumber, column: columnNumber, message });
+        const report = { file, line: lineNumber, column: columnNumber, message };
+        const primary = diagnostics.at(-1);
+        // Overload notes point at the argument first, then name the declaration.
+        const candidate = message.match(/^candidate at (.+?):([1-9]\d*):([1-9]\d*): (.+)$/);
+        if (primary && candidate) {
+          (primary.related ??= []).push({
+            file: candidate[1], line: Number(candidate[2]), column: Number(candidate[3]),
+            message: "candidate: " + candidate[4],
+          });
+        } else if (primary && (isVirtualSource(file) ||
+          /^(?:required here|conflicting implementation here|no matching implementation of this trait|associated type '.+' does not match the required binding|candidate ')/.test(message) ||
+          /\bdeclared here$/.test(message))) {
+          (primary.related ??= []).push(report);
+        } else {
+          diagnostics.push(report);
+        }
       }
     }
   }
   return diagnostics;
+}
+
+function isVirtualSource(file) {
+  return /^<.*>$/.test(file);
 }
 
 // Keep unchanged lines outside the edit so VS Code can retain their markers.
@@ -102,4 +121,4 @@ function errorMessage(error) {
   return error.message;
 }
 
-module.exports = { checkSourceFile, errorMessage, formatSource, formattingChange, parseDiagnostics };
+module.exports = { checkSourceFile, errorMessage, formatSource, formattingChange, parseDiagnostics, isVirtualSource };

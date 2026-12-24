@@ -3,7 +3,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const vscode = require("vscode");
-const { checkSourceFile, errorMessage, formatSource, formattingChange, parseDiagnostics } = require("./cli");
+const { checkSourceFile, errorMessage, formatSource, formattingChange, parseDiagnostics, isVirtualSource } = require("./cli");
 
 const language = "rusk";
 
@@ -90,7 +90,10 @@ function characterOffset(line, count) {
   return offset;
 }
 
-async function locateDiagnostic(document, cwd, report) {
+async function locateSource(document, cwd, report) {
+  if (isVirtualSource(report.file)) {
+    return null;
+  }
   const filename = path.resolve(cwd, report.file);
   const localUri = vscode.Uri.file(filename);
   const uri = localUri.with({ scheme: document.uri.scheme, authority: document.uri.authority });
@@ -110,11 +113,33 @@ async function locateDiagnostic(document, cwd, report) {
       text = lines[row];
     }
   } catch {
-    return atStart(document, report.file + ":" + report.line + ":" + report.column + " " + report.message);
+    return null;
   }
   const start = characterOffset(text, report.column - 1);
   const end = characterOffset(text, report.column);
-  return makeDiagnostic(uri, new vscode.Range(row, start, row, end), report.message);
+  return new vscode.Location(uri, new vscode.Range(row, start, row, end));
+}
+
+function describe(report) {
+  return report.file + ":" + report.line + ":" + report.column + " " + report.message;
+}
+
+async function locateDiagnostic(document, cwd, report) {
+  const location = await locateSource(document, cwd, report);
+  if (location === undefined) return; // Unsaved changes invalidate the position.
+  const result = location
+    ? makeDiagnostic(location.uri, location.range, report.message)
+    : atStart(document, describe(report));
+  for (const note of report.related ?? []) {
+    const target = await locateSource(document, cwd, note);
+    if (target) {
+      (result.diagnostic.relatedInformation ??= []).push(new vscode.DiagnosticRelatedInformation(target, note.message));
+    } else if (target === null) {
+      // Embedded standard library sources have no on-disk editor location.
+      result.diagnostic.message += "\n" + describe(note);
+    }
+  }
+  return result;
 }
 
 function activate(context) {
@@ -149,7 +174,9 @@ function activate(context) {
     checks.get(key)?.abort();
     checks.delete(key);
     for (const [entry, reports] of reportsByEntry) {
-      if (entry === key || (contentsChanged && reports.some(report => report.uri.toString() === key))) {
+      if (entry === key || (contentsChanged && reports.some(report =>
+        report.uri.toString() === key ||
+        report.diagnostic.relatedInformation?.some(info => info.location.uri.toString() === key)))) {
         replaceReports(entry, []);
       }
     }
