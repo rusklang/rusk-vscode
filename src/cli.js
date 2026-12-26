@@ -68,13 +68,22 @@ function parseDiagnostics(stderr) {
         const primary = diagnostics.at(-1);
         // Overload notes point at the argument first, then name the declaration.
         const candidate = message.match(/^candidate at (.+?):([1-9]\d*):([1-9]\d*): (.+)$/);
-        if (primary && candidate) {
+        const frame = /^while instantiating '/.test(message);
+        if (primary && frame && isVirtualSource(primary.file) && !isVirtualSource(file)) {
+          // Rusk 0.3.0 can point at a library adapter first. Put the marker
+          // on the nearest call and keep the embedded source as a note.
+          const { related = [], ...origin } = primary;
+          Object.assign(primary, report, {
+            message: origin.message,
+            related: [{ ...origin, message: "required here" }, ...related, report],
+          });
+        } else if (primary && candidate) {
           (primary.related ??= []).push({
             file: candidate[1], line: Number(candidate[2]), column: Number(candidate[3]),
             message: "candidate: " + candidate[4],
           });
-        } else if (primary && (isVirtualSource(file) ||
-          /^(?:required here|conflicting implementation here|no matching implementation of this trait|associated type '.+' does not match the required binding|candidate ')/.test(message) ||
+        } else if (primary && (frame || isVirtualSource(file) ||
+          /^(?:required here|associated type declared by this bound|conflicting implementation here|no matching implementation of this trait|associated type '.+' does not match the required binding|candidate ')/.test(message) ||
           /\bdeclared here$/.test(message))) {
           (primary.related ??= []).push(report);
         } else {
