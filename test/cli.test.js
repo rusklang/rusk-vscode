@@ -2,7 +2,26 @@
 
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { formattingChange, parseDiagnostics } = require("../src/cli");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const { checkSourceFile, formattingChange, parseDiagnostics } = require("../src/cli");
+
+test("diagnostics use the default output format across Rusk 0.3", async t => {
+  const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "rusk-cli-"));
+  t.after(() => fs.rm(cwd, { recursive: true, force: true }));
+  // Node runs the subcommand as a script so we can inspect the CLI arguments.
+  await fs.writeFile(path.join(cwd, "transpile"), `
+    const args = process.argv.slice(2);
+    require("node:fs").writeFileSync(args[1], "opaque output");
+    require("node:fs").writeFileSync("args.json", JSON.stringify(args));
+  `);
+  const result = await checkSourceFile(process.execPath, "-main.rusk", { cwd });
+  assert.equal(result.code, 0, result.stderr);
+  const args = JSON.parse(await fs.readFile(path.join(cwd, "args.json"), "utf8"));
+  assert.deepEqual(args, ["-o", args[1], "--", "-main.rusk"]);
+  await assert.rejects(fs.access(args[1]), { code: "ENOENT" });
+});
 
 test("diagnostic positions support included paths, spaces, and Windows drive letters", () => {
   const stderr = [

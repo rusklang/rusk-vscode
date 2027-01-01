@@ -42,8 +42,8 @@ async function formatSource(executable, text, options) {
 
 async function checkSourceFile(executable, source, options) {
   return withTemporaryDirectory(directory => {
-    const output = path.join(directory, "check.ll");
-    return runRusk(executable, ["transpile", "--target", "llvm-ir", "-o", output, "--", source], options);
+    const output = path.join(directory, "check.ir");
+    return runRusk(executable, ["transpile", "-o", output, "--", source], options);
   });
 }
 
