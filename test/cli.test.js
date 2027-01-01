@@ -2,7 +2,26 @@
 
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { formattingChange, parseDiagnostics } = require("../src/cli");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const { checkSourceFile, formattingChange, parseDiagnostics } = require("../src/cli");
+
+test("diagnostics use the default output format across Rusk 0.3", async t => {
+  const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "rusk-cli-"));
+  t.after(() => fs.rm(cwd, { recursive: true, force: true }));
+  // Node runs the subcommand as a script so we can inspect the CLI arguments.
+  await fs.writeFile(path.join(cwd, "transpile"), `
+    const args = process.argv.slice(2);
+    require("node:fs").writeFileSync(args[1], "opaque output");
+    require("node:fs").writeFileSync("args.json", JSON.stringify(args));
+  `);
+  const result = await checkSourceFile(process.execPath, "-main.rusk", { cwd });
+  assert.equal(result.code, 0, result.stderr);
+  const args = JSON.parse(await fs.readFile(path.join(cwd, "args.json"), "utf8"));
+  assert.deepEqual(args, ["-o", args[1], "--", "-main.rusk"]);
+  await assert.rejects(fs.access(args[1]), { code: "ENOENT" });
+});
 
 test("diagnostic positions support included paths, spaces, and Windows drive letters", () => {
   const stderr = [
@@ -41,4 +60,27 @@ test("trait notes stay with the corresponding requirement, including virtual sou
   assert.equal(reports.length, 3);
   assert.deepEqual(reports.map(r => r.related[0].line), [3, 9, 1]);
   assert.equal(reports[2].related[0].file, "other file.rusk");
+});
+
+test("specialization frames follow their primary across files and compiler versions", () => {
+  const cause = "expected Bool, got Int";
+  const call = "C:\\Rusk project\\helper.rusk:1:20: ";
+  const virtual = "<stdlib/algorithms/sequence.rusk>:15:13: ";
+  for (const first of [[virtual + cause], [call + cause, virtual + "required here"]]) {
+    const reports = parseDiagnostics([
+      ...first,
+      call + "while instantiating 'any'",
+      "main.rusk:3:1: while instantiating 'wrap'",
+      "main.rusk:4:35: generic function 'add' expects T, got T::Output",
+      "main.rusk:4:10: associated type declared by this bound",
+    ].join("\n"));
+    assert.equal(reports.length, 2);
+    assert.equal(reports[0].file, "C:\\Rusk project\\helper.rusk");
+    assert.equal(reports[0].column, 20);
+    assert.equal(reports[0].message, cause);
+    assert.deepEqual(reports[0].related.map(r => r.message), [
+      "required here", "while instantiating 'any'", "while instantiating 'wrap'",
+    ]);
+    assert.equal(reports[1].related[0].column, 10);
+  }
 });

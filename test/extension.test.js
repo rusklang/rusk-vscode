@@ -108,7 +108,7 @@ function createEditor(document, executable) {
 const executable = process.env.RUSK_TEST_EXECUTABLE;
 
 test("editor formatting and clickable saved-file diagnostics work with the Rusk CLI", { skip: !executable }, async t => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "rusk vscode test "));
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "rusk vscode 🍞 test "));
   t.after(() => fs.rm(directory, { recursive: true, force: true }));
   const source = path.join(directory, "main example.rusk");
   const helper = path.join(directory, "helper example.rusk");
@@ -198,6 +198,22 @@ test("editor formatting and clickable saved-file diagnostics work with the Rusk 
   assert.equal(overloads.length, 1);
   assert.equal(overloads[0].range.start.line, 2);
   assert.deepEqual(overloads[0].relatedInformation.map(info => info.location.range.start.line), [0, 1]);
+
+  const wrapper = 'fn wrap<F:Callable>(f:F){wt [1].any(f);}';
+  await fs.writeFile(helper, wrapper + "\n");
+  assert.deepEqual(await save(project + "wrap((x:Int)=>x);\n"), []);
+  const nested = editor.diagnostics.get(helperUri.toString());
+  assert.equal(nested.length, 1);
+  assert.deepEqual(nested[0].range.start, { line: 0, character: wrapper.indexOf("any") });
+  assert.match(nested[0].message, /expected Bool, got Int/);
+  assert.match(nested[0].message, /<stdlib\/algorithms\/sequence.rusk>/);
+  const frames = nested[0].relatedInformation;
+  assert.deepEqual(frames.map(frame => frame.message), ["while instantiating 'any'", "while instantiating 'wrap'"]);
+  assert.equal(frames[0].location.uri.toString(), helperUri.toString());
+  assert.equal(frames[1].location.uri.toString(), document.uri.toString());
+  assert.deepEqual(frames[1].location.range.start, { line: 1, character: 0 });
+  assert.deepEqual(await save(project + "wrap((x:Int)=>x>0);\n"), []);
+  assert.deepEqual(editor.diagnostics.get(helperUri.toString()), []);
 
   document.content = "let broken = ;\n";
   document.version++;
